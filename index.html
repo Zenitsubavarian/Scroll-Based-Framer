@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Sequence Scroll Animation</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+
+    <style>
+        body {
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        canvas {
+            display: block;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="w-full">
+        <div class="parent relative h-[700vh] bg-black">
+
+            <div class="sticky top-0 h-screen w-full">
+                <canvas id="frame"></canvas>
+            </div>
+
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/gsap.min.js"></script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.13.0/ScrollTrigger.min.js"></script>
+
+    <script>
+
+        gsap.registerPlugin(ScrollTrigger);
+
+        const canvas = document.getElementById("frame");
+        const ctx = canvas.getContext("2d");
+
+        const frames = {
+            currentIndex: 0,
+            maxIndex: 592
+        };
+
+        const images = [];
+        let loadedImages = 0;
+
+        function resizeCanvas() {
+
+            const dpr = window.devicePixelRatio || 1;
+
+            canvas.width = window.innerWidth * dpr;
+            canvas.height = window.innerHeight * dpr;
+
+            canvas.style.width = window.innerWidth + "px";
+            canvas.style.height = window.innerHeight + "px";
+
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            renderFrame(frames.currentIndex);
+        }
+
+        function renderFrame(index) {
+
+            const img = images[index];
+
+            if (!img) return;
+
+            const canvasWidth = window.innerWidth;
+            const canvasHeight = window.innerHeight;
+
+            const scale = Math.max(
+                canvasWidth / img.width,
+                canvasHeight / img.height
+            );
+
+            const newWidth = img.width * scale;
+            const newHeight = img.height * scale;
+
+            const x = (canvasWidth - newWidth) / 2;
+            const y = (canvasHeight - newHeight) / 2;
+
+            ctx.clearRect(0, 0, canvasWidth, canvasHeight);
+
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = "high";
+
+            ctx.drawImage(
+                img,
+                x,
+                y,
+                newWidth,
+                newHeight
+            );
+        }
+
+        function preloadImages() {
+
+            for (let i = 1; i <= frames.maxIndex; i++) {
+
+                const img = new Image();
+
+                img.src =
+                    `./holy/frame_${String(i).padStart(4, "0")}.jpeg`;
+
+                img.onload = () => {
+
+                    loadedImages++;
+
+                    if (loadedImages === frames.maxIndex) {
+
+                        console.log("All Images Loaded");
+
+                        resizeCanvas();
+
+                        createScrollAnimation();
+                    }
+                };
+
+                img.onerror = () => {
+                    console.log(
+                        `Failed to load frame ${i}`
+                    );
+                };
+
+                images.push(img);
+            }
+        }
+
+        function createScrollAnimation() {
+
+            gsap.to(frames, {
+
+                currentIndex: frames.maxIndex - 1,
+
+                snap: "currentIndex",
+
+                ease: "none",
+
+                scrollTrigger: {
+                    trigger: ".parent",
+                    start: "top top",
+                    end: "bottom bottom",
+                    scrub: 1
+                },
+
+                onUpdate: () => {
+                    renderFrame(
+                        Math.floor(frames.currentIndex)
+                    );
+                }
+
+            });
+        }
+
+        window.addEventListener("resize", resizeCanvas);
+
+        preloadImages();
+
+    </script>
+
+</body>
+
+</html>
